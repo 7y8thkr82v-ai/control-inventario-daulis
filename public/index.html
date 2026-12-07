@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Inventario - UE Daulis</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#1e293b}
+.layout{display:flex;min-height:100vh}
+aside{width:230px;background:#17365d;color:white;padding:20px}
+.brand{font-size:19px;font-weight:bold;margin:10px 5px 25px}
+nav button{display:block;width:100%;padding:13px;text-align:left;background:transparent;color:white;border:0;border-radius:7px;cursor:pointer;margin:4px 0}
+nav button.active,nav button:hover{background:#31577f}
+main{flex:1;padding:25px;min-width:0}
+header{margin-bottom:25px}
+h1{font-size:25px}
+.muted{color:#64748b}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+.card,.panel{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #0000000b}
+.card small{color:#64748b}
+.number{font-size:27px;font-weight:bold;margin-top:8px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button.primary{background:#17365d;color:white;border:0;border-radius:7px;padding:11px 17px;cursor:pointer}
+button.danger{background:#fee2e2;color:#991b1b;border:0;padding:7px;border-radius:6px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0;font-size:13px}
+th{background:#f8fafc;color:#475569}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+.empty{text-align:center;color:#64748b;padding:20px}
+.status{background:#dcfce7;color:#166534;padding:5px 8px;border-radius:15px}
+.low{background:#fee2e2;color:#991b1b}
+@media(max-width:700px){
+.layout{display:block}aside{width:100%;padding:12px}
+.brand{margin:5px}nav{display:flex;overflow-x:auto}
+nav button{white-space:nowrap;width:auto}main{padding:14px}
+.formgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<div class="brand">UE DAULIS<br><small>Control de Inventario</small></div>
+<nav>
+<button class="active" onclick="page('inicio',this)">▦ Resumen</button>
+<button onclick="page('productos',this)">▣ Productos</button>
+<button onclick="page('entradas',this)">↓ Entradas</button>
+<button onclick="page('salidas',this)">↑ Salidas</button>
+<button onclick="page('mermas',this)">⚠ Mermas</button>
+<button onclick="page('ventas',this)">▤ Ventas</button>
+<button onclick="page('historial',this)">◷ Historial</button>
+</nav>
+</aside>
+
+<main>
+<header>
+<h1 id="titulo">Resumen general</h1>
+<p class="muted">Administración de inventario | Proyecto UE Daulis</p>
+</header>
+
+<section id="inicio">
+<div class="cards">
+<div class="card"><small>Productos</small><div class="number" id="cProductos">0</div></div>
+<div class="card"><small>Existencias totales</small><div class="number" id="cStock">0</div></div>
+<div class="card"><small>Entradas</small><div class="number" id="cEntradas">0</div></div>
+<div class="card"><small>Salidas</small><div class="number" id="cSalidas">0</div></div>
+<div class="card"><small>Mermas</small><div class="number" id="cMermas">0</div></div>
+<div class="card"><small>Ventas ($)</small><div class="number" id="cVentas">$0.00</div></div>
+</div>
+<div class="panel"><h2>Inventario actual</h2><div class="tablewrap">
+<table><thead><tr><th>Producto</th><th>Existencias</th><th>Estado</th></tr></thead>
+<tbody id="resumenTabla"></tbody></table></div></div>
+</section>
+
+<section id="productos" class="hidden">
+<div class="panel">
+<h2>Registrar producto</h2>
+<form id="formProducto"><div class="formgrid">
+<div><label>Nombre *</label><input id="nombre" required></div>
+<div><label>Categoría</label><input id="categoria"></div>
+<div><label>Unidad *</label><select id="unidad" required>
+<option value="">Seleccionar</option><option>Unidad</option><option>kg</option><option>g</option><option>Litro</option><option>ml</option><option>Libra</option><option>Paquete</option><option>Funda</option></select></div>
+<div><label>Precio de compra ($)</label><input id="compra" type="number" min="0" step=".01" value="0"></div>
+<div><label>Precio de venta ($)</label><input id="venta" type="number" min="0" step=".01" value="0"></div>
+<div><label>Existencias iniciales *</label><input id="stock" type="number" min="0" step=".01" value="0" required></div>
+<div><label>Stock mínimo</label><input id="minimo" type="number" min="0" step=".01" value="0"></div>
+</div><p><button class="primary">Guardar producto</button></p></form>
+</div>
+<div class="panel"><h2>Productos registrados</h2><div class="tablewrap">
+<table><thead><tr><th>Producto</th><th>Categoría</th><th>Unidad</th><th>Compra</th><th>Venta</th><th>Stock</th><th>Estado</th></tr></thead>
+<tbody id="productosTabla"></tbody></table></div></div>
+</section>
+
+<section id="entradas" class="hidden">
+<div class="panel"><h2>Registrar entrada de productos</h2>
+<form id="formEntrada"><div class="formgrid">
+<div><label>Producto *</label><select id="entradaProducto" required></select></div>
+<div><label>Cantidad recibida *</label><input id="entradaCantidad" type="number" min=".01" step=".01" required></div>
+<div><label>Fecha *</label><input id="entradaFecha" type="date" required></div>
+<div><label>Observación</label><input id="entradaNota"></div>
+</div><p><button class="primary">Registrar entrada</button></p></form></div>
+</section>
+
+<section id="salidas" class="hidden">
+<div class="panel"><h2>Registrar salida o consumo</h2>
+<form id="formSalida"><div class="formgrid">
+<div><label>Producto *</label><select id="salidaProducto" required></select></div>
+<div><label>Cantidad utilizada *</label><input id="salidaCantidad" type="number" min=".01" step=".01" required></div>
+<div><label>Fecha *</label><input id="salidaFecha" type="date" required></div>
+<div><label>Observación</label><input id="salidaNota"></div>
+</div><p><button class="primary">Registrar salida</button></p></form></div>
+</section>
+
+<section id="mermas" class="hidden">
+<div class="panel"><h2>Registrar merma o pérdida</h2>
+<form id="formMerma"><div class="formgrid">
+<div><label>Producto *</label><select id="mermaProducto" required></select></div>
+<div><label>Cantidad perdida *</label><input id="mermaCantidad" type="number" min=".01" step=".01" required></div>
+<div><label>Causa *</label><select id="mermaCausa" required>
+<option value="">Seleccionar</option><option>Deterioro</option><option>Desperdicio</option><option>Sobrante</option><option>Daño</option><option>Vencimiento</option><option>Otro</option></select></div>
+<div><label>Fecha *</label><input id="mermaFecha" type="date" required></div>
+<div><label>Observación</label><input id="mermaNota"></div>
+</div><p><button class="primary">Registrar merma</button></p></form>
+<p id="valorMerma" class="muted">El valor de la pérdida se calcula con el precio de compra.</p>
+</div></section>
+
+<section id="ventas" class="hidden">
+<div class="panel"><h2>Registrar venta</h2>
+<form id="formVenta"><div class="formgrid">
+<div><label>Producto *</label><select id="ventaProducto" required></select></div>
+<div><label>Cantidad vendida *</label><input id="ventaCantidad" type="number" min=".01" step=".01" required></div>
+<div><label>Fecha *</label><input id="ventaFecha" type="date" required></div>
+<div><label>Precio unitario de venta ($)</label><input id="ventaPrecio" type="number" min="0" step=".01" required></div>
+<div><label>Observación</label><input id="ventaNota"></div>
+</div><p id="totalVenta">Total de venta: $0.00</p>
+<p><button class="primary">Registrar venta</button></p></form></div>
+</section>
+
+<section id="historial" class="hidden">
+<div class="panel"><h2>Historial de movimientos</h2><div class="tablewrap">
+<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Cantidad</th><th>Detalle</th><th>Valor ($)</th></tr></thead>
+<tbody id="historialTabla"></tbody></table></div></div>
+</section>
+</main>
+</div>
+
+<script>
+const cargar=(clave,defecto)=>JSON.parse(localStorage.getItem("daulis_"+clave)||JSON.stringify(defecto));
+let productos=cargar("productos",[]);
+let movimientos=cargar("movimientos",[]);
+
+function guardar(){
+localStorage.setItem("daulis_productos",JSON.stringify(productos));
+localStorage.setItem("daulis_movimientos",JSON.stringify(movimientos));
+actualizar();
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function dinero(v){return Number(v||0).toFixed(2);}
+function page(id,b){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");
+document.getElementById("titulo").textContent=b.textContent.trim();
+actualizarSelectores();
+}
+function registrarMovimiento(tipo,p,cantidad,fecha,detalle,valor=0){
+movimientos.unshift({id:Date.now(),tipo,producto:p.nombre,cantidad,unidad:p.unidad,fecha,detalle,valor});
+}
+document.getElementById("formProducto").onsubmit=e=>{
+e.preventDefault();
+let nombre=document.getElementById("nombre").value.trim();
+if(productos.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase())){
+alert("Ese producto ya está registrado.");return;
+}
+productos.push({
+id:Date.now(),nombre,categoria:categoria.value.trim(),unidad:unidad.value,
+compra:Number(compra.value),venta:Number(venta.value),stock:Number(stock.value),minimo:Number(minimo.value)
+});
+guardar();e.target.reset();
+compra.value=0;venta.value=0;stock.value=0;minimo.value=0;
+alert("Producto registrado correctamente.");
+};
+function actualizarSelectores(){
+["entradaProducto","salidaProducto","mermaProducto","ventaProducto"].forEach(id=>{
+let s=document.getElementById(id),anterior=s.value;
+s.innerHTML='<option value="">Seleccionar producto</option>'+productos.map(p=>`<option value="${p.id}">${esc(p.nombre)} — Stock: ${p.stock} ${esc(p.unidad)}</option>`).join("");
+if(productos.some(p=>String(p.id)===anterior))s.value=anterior;
+});
+}
+function productoDe(id){return productos.find(p=>p.id===Number(document.getElementById(id).value));}
+function cantidadDe(id){return Number(document.getElementById(id).value);}
+function fechaDe(id){return document.getElementById(id).value;}
+function notaDe(id){return document.getElementById(id).value.trim();}
+function movimientoForm(form,tipo){
+document.getElementById(form).onsubmit=e=>{
+e.preventDefault();
+let prefijo=tipo.toLowerCase();
+let p=productoDe(prefijo+"Producto");
+let cantidad=cantidadDe(prefijo+"Cantidad");
+if(!p){alert("Selecciona un producto.");return;}
+if(cantidad<=0){alert("Ingresa una cantidad válida.");return;}
+if(tipo!=="Entrada"&&cantidad>p.stock){alert("No hay existencias suficientes. Stock actual: "+p.stock);return;}
+p.stock=tipo==="Entrada"?p.stock+cantidad:p.stock-cantidad;
+let detalle=tipo==="Merma"?mermaCausa.value+(notaDe("mermaNota")?" - "+notaDe("mermaNota"):""):notaDe(prefijo+"Nota");
+let valor=tipo==="Merma"?cantidad*p.compra:0;
+registrarMovimiento(tipo,p,cantidad,fechaDe(prefijo+"Fecha"),detalle,valor);
+guardar();e.target.reset();actualizarSelectores();
+alert(tipo+" registrada correctamente.");
+};
+}
+movimientoForm("formEntrada","Entrada");
+movimientoForm("formSalida","Salida");
+movimientoForm("formMerma","Merma");
+
+document.getElementById("formVenta").onsubmit=e=>{
+e.preventDefault();
+let p=productoDe("ventaProducto"),cantidad=cantidadDe("ventaCantidad"),precio=Number(ventaPrecio.value);
+if(!p){alert("Selecciona un producto.");return;}
+if(cantidad<=0||cantidad>p.stock){alert("Cantidad inválida o stock insuficiente.");return;}
+if(precio<0){alert("Precio inválido.");return;}
+p.stock-=cantidad;
+let total=cantidad*precio;
+registrarMovimiento("Venta",p,cantidad,fechaDe("ventaFecha"),notaDe("ventaNota"),total);
+guardar();e.target.reset();actualizarSelectores();
+alert("Venta registrada. Total: $"+dinero(total));
+};
+function actualizar(){
+cProductos.textContent=productos.length;
+cStock.textContent=productos.reduce((s,p)=>s+p.stock,0);
+cEntradas.textContent=movimientos.filter(m=>m.tipo==="Entrada").length;
+cSalidas.textContent=movimientos.filter(m=>m.tipo==="Salida").length;
+cMermas.textContent=movimientos.filter(m=>m.tipo==="Merma").length;
+cVentas.textContent="$"+dinero(movimientos.filter(m=>m.tipo==="Venta").reduce((s,m)=>s+m.valor,0));
+productosTabla.innerHTML=productos.length?productos.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${esc(p.categoria)}</td><td>${esc(p.unidad)}</td><td>$${dinero(p.compra)}</td><td>$${dinero(p.venta)}</td><td>${p.stock}</td><td><span class="status ${p.stock<=p.minimo?'low':''}">${p.stock<=p.minimo?'Stock bajo':'Disponible'}</span></td></tr>`).join(""):'<tr><td colspan="7" class="empty">No hay productos registrados.</td></tr>';
+resumenTabla.innerHTML=productos.length?productos.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${p.stock} ${esc(p.unidad)}</td><td>${p.stock<=p.minimo?'<span class="status low">Stock bajo</span>':'<span class="status">Disponible</span>'}</td></tr>`).join(""):'<tr><td colspan="3" class="empty">No hay productos registrados.</td></tr>';
+historialTabla.innerHTML=movimientos.length?movimientos.map(m=>`<tr><td>${esc(m.fecha)}</td><td>${esc(m.tipo)}</td><td>${esc(m.producto)}</td><td>${m.cantidad} ${esc(m.unidad)}</td><td>${esc(m.detalle)}</td><td>$${dinero(m.valor)}</td></tr>`).join(""):'<tr><td colspan="6" class="empty">Todavía no hay movimientos.</td></tr>';
+actualizarSelectores();
+}
+document.getElementById("ventaProducto").onchange=()=>{
+let p=productoDe("ventaProducto");
+if(p)ventaPrecio.value=p.venta;
+calcularVenta();
+};
+document.getElementById("ventaCantidad").oninput=calcularVenta;
+document.getElementById("ventaPrecio").oninput=calcularVenta;
+function calcularVenta(){
+let total=cantidadDe("ventaCantidad")*Number(ventaPrecio.value||0);
+totalVenta.textContent="Total de venta: $"+dinero(total);
+}
+["entradaFecha","salidaFecha","mermaFecha","ventaFecha"].forEach(id=>document.getElementById(id).value=new Date().toLocaleDateString("en-CA"));
+actualizar();
+</script>
+</body>
+</html>
